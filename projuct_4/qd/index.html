@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>项目管理 - projuct_4</title>
+    <style>
+        /* 简约风格 */
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f7f7f7;
+            font-family: system-ui, Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 24px auto;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            padding: 16px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 20px;
+        }
+
+        nav a {
+            margin-left: 12px;
+            color: #3b82f6;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        section {
+            margin-top: 16px;
+        }
+
+        label {
+            display: block;
+            margin: 8px 0;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            background: #3b82f6;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        #createMsg,
+        #uploadMsg {
+            color: #666;
+            font-size: 13px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .actions button {
+            margin-left: 8px;
+        }
+
+        .alart {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .alart.suss {
+            background-color: #d4edda;
+        }
+
+        .alart.cuss {
+            background-color: #f8d7da;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>项目管理</h1>
+            <nav>
+                <a href="login.html">登录</a>
+                <a href="register.html">注册</a>
+                <a href="chat.html">聊天</a>
+            </nav>
+        </header>
+
+        <section>
+            <h2>上传文件</h2>
+            <form id="uploadForm">
+                <input type="file" id="fileInput" required />
+                <button type="submit">上传</button>
+            </form>
+            <div class="alart suss" id="suss" display="none"></div>
+            <div class="alart cuss" id="cuss" display="none"></div>
+        </section>
+
+        <section>
+            <h2>创建项目</h2>
+            <form id="createForm">
+                <label>标题<input type="text" id="title" required></label>
+                <label>描述<input type="text" id="description" required></label>
+                <label>状态
+                    <select id="status">
+                        <option value="todo">待办</option>
+                        <option value="doing">进行中</option>
+                        <option value="done">已完成</option>
+                    </select>
+                </label>
+                <button type="submit">创建</button>
+            </form>
+            <p id="createMsg"></p>
+        </section>
+
+        <section>
+            <h2>项目列表</h2>
+            <ul id="projectList"></ul>
+        </section>
+    </div>
+    <!-- 引入 axios -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.6.2/axios.min.js"></script>
+    <script>
+        const API_BASE = 'http://127.0.0.1:8084/api';
+        const token = localStorage.getItem("token");
+        const authHeaders = { Authorization: `Bearer ${token}` };
+        document.addEventListener("DOMContentLoaded", function () {
+            const cussDiv = document.getElementById("cuss");
+            if (!token || token.trim() === "") {
+                cussDiv.style.display = "block";
+                cussDiv.textContent = "正在跳转登录页面";
+                setTimeout(function () {
+                    window.location.href = "login.html";
+                }, 1500);
+            }
+        })
+        document.getElementById('uploadForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const from = e.target;
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            const sussBox = document.getElementById('suss');
+            const cussBox = document.getElementById('cuss');
+            sussBox.style.display = 'none';
+            cussBox.style.display = 'none';
+            sussBox.textContent = '';
+            cussBox.textContent = '';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            axios({
+                url: "http://127.0.0.1:8084/api/relevant",
+                method: 'post',
+                data: formData, // 请求体数据（文件表单数据）
+                headers: { // 请求头配置
+                    'Content-Type': 'multipart/form-data',
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                }
+            }).then(response => {
+                if (response.data.code === 200) {
+                    sussBox.style.display = 'block';
+                    sussBox.textContent = response.data.message;
+                    fileInput.value = '';
+                } else {
+                    cussBox.style.display = 'block';
+                    cussBox.textContent = response.data.message;
+                }
+            }).catch(error => {
+                cussBox.style.display = 'block';
+                cussBox.textContent = "上传失败：" + (error.response?.data?.message || error.message);
+            });
+        })
+
+
+        document.getElementById('createForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const status = document.getElementById('status').value.trim();
+            axios({
+                url: `${API_BASE}/projects`,
+                method: 'post',
+                headers: authHeaders,
+                data: {
+                    title,
+                    description,
+                    status
+                }
+            }).then(response => {
+                const createMsg = document.getElementById('createMsg');
+                if (response.data && response.status === 200) {
+                    createMsg.textContent = '项目创建成功';
+                    document.getElementById('createForm').reset();
+                    loadProjects();
+                } else {
+                    createMsg.textContent = '项目创建失败';
+                }
+            }).catch(error => {
+                const createMsg = document.getElementById('createMsg');
+                createMsg.textContent = '项目创建失败：' + (error.response?.data?.message || error.message);
+            })
+        });
+        function loadProjects(skip = 0, limit = 100) {
+            axios({
+                url: `${API_BASE}/projects`,
+                method: "get",
+                headers: authHeaders,
+                params: {
+                    skip,
+                    limit
+                }
+            }).then(response => {
+                const list = document.getElementById('projectList');
+                list.innerHTML = '';
+                const items = Array.isArray(response.data) ? response.data : [];
+                if (items.length === 0) {
+                    const li = document.createElement('li');
+                    li.textContent = '暂无项目';
+                    list.appendChild(li);
+                    return;
+                }
+                items.forEach(item => {
+                    const li = document.createElement('li');
+                    const left = document.createElement('div');
+                    const isDone = item.status === 'done';
+                    left.textContent = `${item.id}. ${item.title} - ${isDone ? '已完成' : '未完成'}`;
+                    const actions = document.createElement('div');
+                    actions.className = 'actions';
+                    const delBtn = document.createElement('button');
+                    delBtn.textContent = '删除';
+                    delBtn.onclick = () => {
+                        axios({ url: `${API_BASE}/projects/${item.id}`, method: 'delete', headers: authHeaders })
+                            .then(() => loadProjects(skip, limit))
+                            .catch(() => { alert('删除失败'); });
+                    };
+
+                    const doneBtn = document.createElement('button');
+                    doneBtn.textContent = isDone ? '已完成' : '标记完成';
+                    if (isDone) { doneBtn.disabled = true; }
+                    doneBtn.onclick = () => {
+                        axios({ url: `${API_BASE}/projects/${item.id}`, method: 'put', data: { status: 'done' }, headers: authHeaders })
+                            .then(() => loadProjects(skip, limit))
+                            .catch(() => { alert('更新失败'); });
+                    };
+
+                    actions.appendChild(delBtn);
+                    actions.appendChild(doneBtn);
+                    li.appendChild(left);
+                    li.appendChild(actions);
+                    document.getElementById('projectList').appendChild(li);
+                });
+            }).catch(err => {
+                console.error(err);
+                const list = document.getElementById('projectList');
+                list.innerHTML = '';
+                const li = document.createElement('li');
+                li.textContent = '加载失败';
+                list.appendChild(li);
+            });
+        }
+    </script>
+</body>
+
+</html>

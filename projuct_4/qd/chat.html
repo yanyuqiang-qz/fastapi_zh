@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户聊天</title>
+    <style>
+        body {
+            margin: 0;
+            background: #f7f7f7;
+            font-family: system-ui, Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 24px auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        #chat-title {
+            background: #3b82f6;
+            color: #fff;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #chat-title h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        #back-link {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #fff;
+            text-decoration: none;
+            font-size: 14px;
+            padding: 6px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 6px;
+        }
+
+        #back-link:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        #message-box {
+            padding: 12px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .msg {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin: 8px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .msg.bot {
+            background: #f0f0f0;
+            color: #222;
+            align-self: flex-start;
+        }
+
+        .msg.user {
+            background: #dcf7e3;
+            color: #184d2b;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+
+        #input-box {
+            border-top: 1px solid #eee;
+            padding: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        #msg-input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+        }
+
+        #send-btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 10px;
+            background: #3b82f6;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        #send-btn:hover {
+            background: #2563eb;
+        }
+
+        /* 参数区简化样式 */
+        .params {
+            display: flex;
+            gap: 8px;
+            padding: 0 12px 12px;
+            border-top: 1px solid #eee;
+        }
+
+        .params input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .alart {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .alart.cuss {
+            background-color: #f8d7da;
+        }
+    </style>
+</head>
+<div class="container">
+    <div id="chat-title">
+        <a id="back-link" href="index.html">返回首页</a>
+        <h2>My Kimi</h2>
+    </div>
+    <div id="message-box"></div>
+    <div class="params">
+        <input type="number" id="max_tokens" placeholder="max_tokens (默认 2048)" min="1" value="1024" />
+        <input type="number" id="temperature" placeholder="temperature (默认 0.7)" step="0.1" min="0" max="2"
+            value="0.7" />
+    </div>
+    <div id="input-box">
+        <input id="msg-input" type="text" placeholder="输入你的消息，按 Enter 发送" />
+        <button id="send-btn">发送</button>
+    </div>
+    <div class="alart cuss" id="cuss" display="none"></div>
+</div>
+<!-- 引入 axios -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.6.2/axios.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const cussDiv = document.getElementById("cuss");
+        const token = localStorage.getItem("token");
+        if (!token || token.trim() === "") {
+            cussDiv.style.display = "block";
+            cussDiv.textContent = "正在跳转登录页面";
+            setTimeout(function () {
+                window.location.href = "login.html";
+            }, 1500);
+            return;
+        }
+    })
+    document.getElementById('send-btn').addEventListener('click', sendMessage);
+    document.getElementById('msg-input').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+    function sendMessage() {
+        const msgInput_value = document.getElementById('msg-input').value.trim();
+        if (!msgInput_value) {
+            return;
+        }
+        const max_tokens = document.getElementById('max_tokens').value;
+        const temperature = document.getElementById('temperature').value;
+        const token = localStorage.getItem('token');
+        displayMessage('user', msgInput_value)
+        axios({
+            url: "http://127.0.0.1:8084/api/chat",
+            method: 'get',
+            params: {
+                msg: msgInput_value,
+                max_tokens,
+                temperature
+            },
+            headers: { Authorization: `Bearer ${token}` }
+        }).then(response => {
+            if (response.data.code === 200) {
+                displayMessage('bot', response.data.data);
+            }
+        }).catch(error => {
+            displayMessage('bot', '请求失败，请稍后重试。');
+        });
+        document.getElementById('msg-input').value = '';
+    };
+    function displayMessage(sender, text) {
+        const msgBox = document.getElementById('message-box');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'msg ' + sender;
+        msgDiv.textContent = text;
+        msgBox.appendChild(msgDiv);
+        msgBox.scrollTop = msgBox.scrollHeight;
+        document.getElementById('msg-input').value = '';
+    }
+</script>
+
+<body>
+
+</body>
+
+</html>

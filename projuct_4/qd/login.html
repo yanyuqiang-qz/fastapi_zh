@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户登录</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+
+        .card {
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 18px;
+            margin-top: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        input,
+        button {
+            width: 100%;
+            margin: 10px 0;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: #28cccf;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+
+        button:hover {
+            background-color: #20b2b5;
+        }
+
+        .alert {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        .alert.succ {
+            background-color: #d4edda;
+        }
+
+        .alert.err {
+            background-color: #f8d7da;
+        }
+
+        .foot {
+            text-align: center;
+        }
+
+        .foot a {
+            text-decoration: none;
+            color: #28cccf;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h1>用户登录</h1>
+        <form id="login_from">
+            <input type="text" name="username" placeholder="用户名">
+            <input type="password" name="password" placeholder="密码">
+            <button type="submit">登录</button>
+        </form>
+        <div class="foot">
+            没有账号？<a href="register.html">去注册</a>
+        </div>
+        <div class="alert succ" id="succ" style="display:none"></div>
+        <div class="alert err" id="err" style="display:none"></div>
+    </div>
+    <!-- 引入 axios -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.6.2/axios.min.js"></script>
+    <script>
+        document.getElementById('login_from').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const form = e.target;
+            const username = form.username.value.trim();
+            const password = form.password.value.trim();
+            const succDiv = document.getElementById("succ");
+            const errDiv = document.getElementById("err");
+            succDiv.style.display = "none";
+            errDiv.style.display = "none";
+            succDiv.textContent = "";
+            errDiv.textContent = "";
+            axios({
+                url: "http://127.0.0.1:8084/api/login",
+                method: "post",
+                data: {
+                    username,
+                    password
+                }
+            }).then(response => {
+                if (response.data.code === 200) {
+                    succDiv.style.display = "block";
+                    succDiv.textContent = response.data.message;
+                    if (response.data.data && response.data.data.access_token) {
+                        localStorage.setItem("token", response.data.data.access_token);
+                        setTimeout(() => {
+                            window.location.href = "index.html";
+                        }, 1000);
+                    }
+                }
+            }).catch(error => {
+                errDiv.style.display = "block";
+                errDiv.textContent = '登录失败';
+            });
+        })
+    </script>
+</body>
+
+</html>

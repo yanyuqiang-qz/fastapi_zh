@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户注册</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+
+        .card {
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 18px;
+            margin-top: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        input,
+        button {
+            width: 100%;
+            margin: 10px 0;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: #28cccf;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+
+        button:hover {
+            background-color: #20b2b5;
+        }
+
+        .alert {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        .alert.succ {
+            background-color: #d4edda;
+        }
+
+        .alert.err {
+            background-color: #f8d7da;
+        }
+
+        .foot {
+            text-align: center;
+        }
+
+        .foot a {
+            text-decoration: none;
+            color: #28cccf;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h1>用户注册</h1>
+        <form id="register_form">
+            <input type="text" name="username" placeholder="用户名" required>
+            <input type="password" name="password" placeholder="密码" required>
+            <input type="password" name="confirm_password" placeholder="确认密码" required>
+            <button type="submit">注册</button>
+        </form>
+        <div class="alert succ" id="succ" style="display:none"></div>
+        <div class="alert err" id="err" style="display:none"></div>
+        <div class="foot">已有账号？<a href="login.html">去登录</a></div>
+    </div>
+    <!-- 引入 axios -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.6.2/axios.min.js"></script>
+    <script>
+        document.getElementById('register_form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const f = e.target;
+            const username = f.username.value.trim();
+            const password = f.password.value.trim();
+            const confirm_password = f.confirm_password.value.trim();
+            const succ = document.getElementById('succ');
+            const err = document.getElementById('err');
+            succ.style.display = 'none';
+            err.style.display = 'none';
+            succ.textContent = '';
+            err.textContent = '';
+            if (password !== confirm_password) {
+                err.style.display = 'block';
+                err.textContent = '两次输入的密码不一致';
+                return;
+            }
+            if (username.length < 6) {
+                err.style.display = 'block';
+                err.textContent = '用户名至少6位';
+                return;
+            }
+            if (password.length < 6) {
+                err.style.display = 'block';
+                err.textContent = '密码至少6位';
+                return;
+            }
+            axios({
+                url: 'http://127.0.0.1:8084/api/register',
+                method: 'post',
+                data: { username, password }
+            }).then(response => {
+                if (response.data.code === 200) {
+                    succ.style.display = 'block';
+                    succ.textContent = response.data.message;
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 1000);
+                }
+            }).catch(e => {
+                err.style.display = 'block';
+                err.textContent = '注册失败';
+            });
+        });
+    </script>
+</body>
+
+</html>
